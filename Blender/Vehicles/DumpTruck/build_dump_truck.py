@@ -57,7 +57,7 @@ def create_materials():
         "chrome": make_material("M_DumpTruck_Chrome", (0.86, 0.88, 0.90), metallic=1.0, roughness=0.08),
         "rubber": make_material("M_DumpTruck_RubberTire", (0.035, 0.035, 0.038), metallic=0.0, roughness=0.82),
         "rim": make_material("M_DumpTruck_WheelRim", (0.55, 0.57, 0.60), metallic=0.85, roughness=0.28),
-        "glass": make_material("M_DumpTruck_CabGlass", (0.06, 0.11, 0.14), metallic=0.1, roughness=0.06, alpha=0.45),
+        "glass": make_material("M_DumpTruck_CabGlass", (0.04, 0.08, 0.11), metallic=0.18, roughness=0.05),
         "headlight": make_material("M_DumpTruck_Headlight", (1.0, 0.97, 0.88), metallic=0.0, roughness=0.1, emission=(1.0, 0.96, 0.85), emission_strength=3.5),
         "taillight": make_material("M_DumpTruck_Taillight", (0.75, 0.04, 0.03), metallic=0.0, roughness=0.2, emission=(0.9, 0.05, 0.02), emission_strength=2.2),
         "beacon": make_material("M_DumpTruck_AmberBeacon", (0.95, 0.45, 0.02), metallic=0.0, roughness=0.15, emission=(1.0, 0.5, 0.02), emission_strength=2.5),
@@ -152,11 +152,11 @@ def build_wheel(name_prefix, radius, width, is_dual, is_left, mats, parent_spin)
                 bevel_width=0.004,
                 rotation=(angle + math.radians(90), 0, 0),
             )
-        # Steel rim
+        # Steel rim (visible outer dish + lug ring)
         add_cylinder(
             f"{name_prefix}_Rim{suffix}",
             radius=radius * 0.56,
-            depth=width * 0.88,
+            depth=width * 1.02,
             segments=20,
             location=(x_offset, 0, 0),
             mat=mats["rim"],
@@ -168,7 +168,7 @@ def build_wheel(name_prefix, radius, width, is_dual, is_left, mats, parent_spin)
         add_cylinder(
             f"{name_prefix}_Hub{suffix}",
             radius=radius * 0.23,
-            depth=width * 1.02,
+            depth=width * 1.06,
             segments=14,
             location=(x_offset + sign * 0.02, 0, 0),
             mat=mats["chassis"],
@@ -324,8 +324,8 @@ def build_dump_bed_and_tailgate(root, mats):
         add_cylinder(f"DumpBed_HingePin_{side}", 0.06, 0.22, 12, loc(sx, 3.25, 1.02), mats["chrome"], parent=bed_pivot, rotation=(0, math.radians(90), 0))
 
     # Upper hydraulic mount bracket (target for hydraulic piston)
-    hyd_top_target = make_empty("Hyd_Top_Target", loc(0.0, 0.18, 1.06), parent=bed_pivot)
-    add_box("DumpBed_HydBracket", (0.34, 0.26, 0.18), loc(0.0, 0.18, 1.04), mats["chassis"], parent=bed_pivot, bevel_width=0.01)
+    hyd_top_target = make_empty("Hyd_Top_Target", loc(0.0, 0.95, 1.06), parent=bed_pivot)
+    add_box("DumpBed_HydBracket", (0.34, 0.26, 0.18), loc(0.0, 0.95, 1.04), mats["chassis"], parent=bed_pivot, bevel_width=0.01)
 
     # Articulated Tailgate (hinged at top rear of dump bed)
     tg_hinge_world = Vector((0.0, 3.46, 2.16))
@@ -345,7 +345,7 @@ def build_dump_bed_and_tailgate(root, mats):
 
 def build_hydraulics(root, hyd_top_target, mats):
     # Base trunnion mount on chassis
-    hyd_base_pos = Vector((0.0, -0.30, 0.68))
+    hyd_base_pos = Vector((0.0, -0.05, 0.72))
     hyd_base = make_empty("Hyd_Base_Pivot", hyd_base_pos, parent=root)
     add_cylinder("Hyd_TrunnionPin", 0.06, 0.42, 12, (0, 0, 0), mats["chrome"], parent=hyd_base, rotation=(0, math.radians(90), 0))
 
@@ -355,8 +355,8 @@ def build_hydraulics(root, hyd_top_target, mats):
     track.track_axis = 'TRACK_Z'
     track.up_axis = 'UP_X'
 
-    # Outer barrel attached to base pivot
-    add_cylinder("Hyd_Barrel", 0.11, 0.95, 16, (0, 0, 0.48), mats["chassis"], parent=hyd_base, bevel_width=0.008)
+    # Outer barrel attached to base pivot (1.05m long)
+    add_cylinder("Hyd_Barrel", 0.115, 1.05, 16, (0, 0, 0.525), mats["chassis"], parent=hyd_base, bevel_width=0.008)
 
     # Upper telescopic rod attached to hyd_top_target, tracking back to hyd_base
     hyd_rod_pivot = make_empty("Hyd_Rod_Pivot", (0, 0, 0), parent=hyd_top_target)
@@ -365,9 +365,9 @@ def build_hydraulics(root, hyd_top_target, mats):
     rod_track.track_axis = 'TRACK_Z'
     rod_track.up_axis = 'UP_X'
 
-    # Two telescopic chrome stages extending from top mount down into barrel
-    add_cylinder("Hyd_Stage1_Chrome", 0.085, 1.05, 16, (0, 0, 0.52), mats["chrome"], parent=hyd_rod_pivot, bevel_width=0.006)
-    add_cylinder("Hyd_Stage2_Chrome", 0.065, 1.55, 16, (0, 0, 0.78), mats["chrome"], parent=hyd_rod_pivot, bevel_width=0.005)
+    # Overlapping telescopic chrome stages: no gap at 45 deg, no bottom protrusion at 0 deg
+    add_cylinder("Hyd_Stage1_Chrome", 0.088, 1.02, 16, (0, 0, 0.51), mats["chrome"], parent=hyd_rod_pivot, bevel_width=0.006)
+    add_cylinder("Hyd_Stage2_Chrome", 0.068, 1.68, 16, (0, 0, 0.84), mats["chrome"], parent=hyd_rod_pivot, bevel_width=0.005)
 
 
 def apply_modifiers_and_uv(root):
@@ -485,24 +485,24 @@ def aim_camera(cam, location, target=(0, 0, 1.35)):
 
 
 def render_verification_views(scene, cam, bed_pivot, tg_pivot):
-    # 1. Flat 0 deg - 3/4 Front-Right
+    # 1. Flat 0 deg - 3/4 Front-Right (full truck framing)
     bed_pivot.rotation_euler = (0, 0, 0)
     tg_pivot.rotation_euler = (0, 0, 0)
     bpy.context.view_layer.update()
-    aim_camera(cam, (6.4, -6.2, 2.9), (0.0, 0.0, 1.35))
+    aim_camera(cam, (8.2, -7.8, 3.4), (0.0, 0.0, 1.35))
     scene.render.filepath = os.path.join(RENDER_DIR, "01_flat_front_3quarter.png")
     bpy.ops.render.render(write_still=True)
 
-    # 2. Tipped 45 deg + Tailgate open 35 deg - 3/4 Rear-Left
+    # 2. Tipped 45 deg + Tailgate open 35 deg - 3/4 Rear-Left (full truck framing)
     bed_pivot.rotation_euler = (math.radians(-45), 0, 0)
     tg_pivot.rotation_euler = (math.radians(35), 0, 0)
     bpy.context.view_layer.update()
-    aim_camera(cam, (-6.2, 5.8, 3.2), (0.0, 0.6, 1.75))
+    aim_camera(cam, (-8.4, 7.6, 3.8), (0.0, 0.5, 1.85))
     scene.render.filepath = os.path.join(RENDER_DIR, "02_tipped_rear_3quarter.png")
     bpy.ops.render.render(write_still=True)
 
     # 3. Tipped 45 deg - Side Profile (verify hydraulic cylinder & pivot alignment)
-    aim_camera(cam, (8.2, 0.2, 2.2), (0.0, 0.2, 1.75))
+    aim_camera(cam, (8.8, 0.4, 2.3), (0.0, 0.4, 1.75))
     scene.render.filepath = os.path.join(RENDER_DIR, "03_tipped_side_hydraulics.png")
     bpy.ops.render.render(write_still=True)
 
